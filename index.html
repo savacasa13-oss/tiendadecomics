@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda de Cómics 🦸‍♂️</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+    body {
+      background: #f8f9fa;
+      color: #222;
+      transition: all 0.4s ease;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 30px;
+      background: #222;
+      color: white;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input, select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+    header button {
+      background: #ff4757;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    main {
+      display: flex;
+      justify-content: space-between;
+      padding: 20px;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .store {
+      flex: 2;
+      min-width: 300px;
+    }
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+    .product {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      padding: 15px;
+      transition: transform 0.3s ease;
+    }
+    .product:hover { transform: scale(1.05); }
+    .product img {
+      width: 100%;
+      border-radius: 10px;
+      height: 180px;
+      object-fit: cover;
+    }
+    .product button {
+      margin-top: 10px;
+      background: #222;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .cart {
+      flex: 1;
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      min-width: 260px;
+    }
+    .cart ul { list-style: none; }
+    .cart li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #333;
+      color: white;
+      padding: 12px 18px;
+      border-radius: 8px;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    .dark { background: #121212; color: #ddd; }
+    .dark header { background: #111; }
+    .dark .product, .dark .cart { background: #1e1e1e; color: #ddd; }
+    #paypal-button-container { margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tienda de Cómics 🦸‍♂️</h1>
+    <div class="controls">
+      <input type="text" id="search" placeholder="Buscar producto...">
+      <select id="category-filter">
+        <option value="all">Todas las categorías</option>
+        <option value="Marvel">Marvel</option>
+        <option value="DC">DC</option>
+        <option value="Independientes">Independientes</option>
+      </select>
+      <button id="toggle-theme">🌙 Modo oscuro</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="store">
+      <h2>Productos disponibles</h2>
+      <div id="product-list" class="product-grid"></div>
+    </section>
+
+    <aside class="cart">
+      <h2>Carrito</h2>
+      <ul id="cart-items"></ul>
+      <p>Total: $<span id="total">0</span></p>
+      <div id="paypal-button-container"></div>
+    </aside>
+  </main>
+
+  <!-- SDK de PayPal -->
+  <script src="https://www.paypal.com/sdk/js?client-id=test&currency=USD"></script>
+
+  <script>
+    const products = [
+      { id: 1, name: "Cómic Spider-Man #1", price: 25000, category: "Marvel", img: "https://books.google.com.co/books/publisher/content?id=yuVsEAAAQBAJ&pg=PP1&img=1&zoom=3&hl=en&bul=1&sig=ACfU3U1IrGNv_VjQ-0uOKEEM_crxtMutCQ&w=1280" },
+      { id: 2, name: "Cómic Iron Man", price: 28000, category: "Marvel", img: "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTwJ3roCKoDclOQw29Uz4MIDxTDQ796Qz0TxmjBxIi8P42NVz9P" },
+      { id: 3, name: "Cómic Batman", price: 30000, category: "DC", img: "https://images.cdn3.buscalibre.com/fit-in/360x360/ad/15/ad15a6dac761a6c9b85912bc11186102.jpg" },
+      { id: 4, name: "Cómic Wonder Woman", price: 27000, category: "DC", img: "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQZ2cxSPxCnwdIHqCYDz8xAv0vKW0gAxdJWt8hLmCsw-HA6lQy6" },
+      { id: 5, name: "Saga Invencible", price: 32000, category: "Independientes", img: "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSN98FYl4aOC6eH_GUzqEHaWsEf67CGdwP3FomZReTkWOY2KrmV" },
+      { id: 6, name: "Cómic Spawn", price: 29000, category: "Independientes", img: "https://mcfarlane.com/wp-content/uploads/2025/06/1-20.jpg" }
+    ];
+
+    let cart = [];
+    const productList = document.getElementById("product-list");
+    const cartItems = document.getElementById("cart-items");
+    const totalDisplay = document.getElementById("total");
+
+    function renderProducts(list = products) {
+      productList.innerHTML = "";
+      list.forEach(p => {
+        const div = document.createElement("div");
+        div.classList.add("product");
+        div.innerHTML = `
+          <img src="${p.img}" alt="${p.name}">
+          <h3>${p.name}</h3>
+          <p>${p.category}</p>
+          <p>$${p.price.toLocaleString()}</p>
+          <button onclick="addToCart(${p.id})">Agregar</button>
+        `;
+        productList.appendChild(div);
+      });
+    }
+    renderProducts();
+
+    document.getElementById("category-filter").addEventListener("change", () => {
+      const category = document.getElementById("category-filter").value;
+      const filtered = category === "all" ? products : products.filter(p => p.category === category);
+      renderProducts(filtered);
+    });
+
+    document.getElementById("search").addEventListener("keyup", e => {
+      const query = e.target.value.toLowerCase();
+      const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+      renderProducts(filtered);
+    });
+
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      const existing = cart.find(item => item.id === id);
+      if (existing) existing.quantity++;
+      else cart.push({ ...product, quantity: 1 });
+      renderCart();
+      showToast(`${product.name} agregado 🛍️`);
+    }
+
+    function renderCart() {
+      cartItems.innerHTML = "";
+      let total = 0;
+      cart.forEach((item, i) => {
+        total += item.price * item.quantity;
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${item.name} x${item.quantity}</span>
+          <span>$${(item.price * item.quantity).toLocaleString()} 
+          <button onclick="removeItem(${i})">✖</button></span>
+        `;
+        cartItems.appendChild(li);
+      });
+      totalDisplay.textContent = total.toLocaleString();
+    }
+
+    function removeItem(i) {
+      const removed = cart[i];
+      cart.splice(i, 1);
+      renderCart();
+      showToast(`${removed.name} eliminado ❌`);
+    }
+
+    function showToast(message) {
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.classList.add("show"), 50);
+      setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 300);
+      }, 2000);
+    }
+
+    document.getElementById("toggle-theme").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      const btn = document.getElementById("toggle-theme");
+      btn.textContent = document.body.classList.contains("dark")
+        ? "☀️ Modo claro"
+        : "🌙 Modo oscuro";
+      showToast("Tema cambiado 🎨");
+    });
+
+    paypal.Buttons({
+      createOrder: function(data, actions) {
+        const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+        return actions.order.create({
+          purchase_units: [{
+            amount: { value: (total / 4000).toFixed(2) }
+          }]
+        });
+      },
+      onApprove: function(data, actions) {
+        return actions.order.capture().then(function(details) {
+          showToast(`Pago exitoso por ${details.payer.name.given_name} ✅`);
+          cart = [];
+          renderCart();
+        });
+      }
+    }).render('#paypal-button-container');
+  </script>
+</body>
+</html>
